@@ -149,8 +149,8 @@ const STRINGS = {
   "pg.fixForEbpf": { pt: "Corrija os erros para ver o código eBPF.", en: "Fix the errors to see the eBPF code." },
   "pg.noPacketPrograms": { pt: "Nenhum programa XDP ou TC.", en: "No XDP or TC programs." },
   "pg.ebpfNotice": {
-    pt: "O <strong>backend certificado</strong> compila programas de Vigil Core direto para instruções eBPF, sem LLVM — instrução por instrução, o compilador formalizado em Lean. Abaixo, o programa em Vigil Core e as instruções para o kernel.",
-    en: "The <strong>certified backend</strong> compiles programs of Vigil Core straight to eBPF instructions, without LLVM — instruction for instruction, the compiler formalized in Lean. Below, the program in Vigil Core and the instructions for the kernel.",
+    pt: "O <strong>backend certificado</strong> compila programas de Vigil Core direto para instruções eBPF, sem LLVM. Abaixo, o programa em Vigil Core e as instruções para o kernel.",
+    en: "The <strong>certified backend</strong> compiles programs of Vigil Core straight to eBPF instructions, without LLVM. Below, the program in Vigil Core and the instructions for the kernel.",
   },
   "pg.ebpfHeader": { pt: "{0} instruções, {1} B de pilha", en: "{0} instructions, {1} B of stack" },
   "pg.notInCore": {

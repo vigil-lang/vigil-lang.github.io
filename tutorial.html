@@ -622,8 +622,8 @@ def code(c: Color) -> u8:
       <div data-lang="pt">
         <p>O compilador tem dois geradores de código. O principal gera LLVM IR, que o clang compila
           para eBPF. O segundo, o <strong>backend certificado</strong>, compila diretamente para
-          instruções eBPF, sem LLVM, os programas de <strong>Vigil Core</strong> — o subconjunto
-          formalizado em Lean: programas XDP e TC sobre inteiros, <code>bool</code> e arrays
+          instruções eBPF, sem LLVM, os programas de <strong>Vigil Core</strong> — um subconjunto
+          pequeno da linguagem: programas XDP e TC sobre inteiros, <code>bool</code> e arrays
           locais, com <code>if</code>, <code>for i in range(N)</code>, bytes do pacote em
           deslocamentos constantes (<code>ctx.parse[Byte](12)?.value</code>), o tamanho do pacote e
           vereditos. Sem mapas, helpers, structs ou chamadas de função.</p>
@@ -634,8 +634,8 @@ def code(c: Color) -> u8:
       <div data-lang="en">
         <p>The compiler has two code generators. The main one makes LLVM IR, which clang compiles
           to eBPF. The second, the <strong>certified backend</strong>, compiles straight to eBPF
-          instructions, without LLVM, the programs of <strong>Vigil Core</strong> — the subset
-          formalized in Lean: XDP and TC programs over integers, <code>bool</code> and local
+          instructions, without LLVM, the programs of <strong>Vigil Core</strong> — a small subset
+          of the language: XDP and TC programs over integers, <code>bool</code> and local
           arrays, with <code>if</code>, <code>for i in range(N)</code>, bytes of the packet at
           constant offsets (<code>ctx.parse[Byte](12)?.value</code>), the length of the packet and
           verdicts. No maps, helpers, structs or function calls.</p>
@@ -672,6 +672,681 @@ def dns_drop(ctx: XdpContext) -> XdpAction:
         um pacote dado em hexadecimal.</p>
       <p data-lang="en">On the command line, the same backend is <code>vigil build --certified</code>,
         and <code>vigil simulate</code> runs the program on a packet given in hexadecimal.</p>
+
+      <!-- ================================================================== -->
+      <h2 id="paper"><span data-lang="pt">Do C para Vigil: os exemplos de um artigo</span><span data-lang="en">From C to Vigil: the examples of a paper</span></h2>
+      <div data-lang="pt">
+        <p>O artigo <em>Fast Packet Processing with eBPF and XDP: Concepts, Code, Challenges and
+          Applications</em>, de Vieira et al. (<a href="https://doi.org/10.1145/3371038">ACM
+          Computing Surveys 53(1), artigo 16</a>), ensina XDP com uma sequência de programas em C.
+          Esta seção os reescreve em Vigil, um a um, e compara as duas versões. Os exemplos
+          completos estão na pasta <code>ebpf-xdp/</code> do repositório, com um teste diferencial:
+          as versões em C e em Vigil de cada exemplo rodam no kernel, com
+          <code>BPF_PROG_TEST_RUN</code>, sobre os mesmos 444 pacotes (casos feitos à mão e
+          variações aleatórias), e o teste compara os vereditos, os pacotes de saída e o conteúdo
+          dos mapas. As duas versões concordam em tudo nos kernels 5.15, 6.1, 6.6, 6.12 e 6.18.</p>
+        <p>O C mostrado é o do artigo, com o mínimo para compilar com a libbpf 1.x: os mapas
+          declarados com BTF (<code>SEC(".maps")</code>) no lugar de
+          <code>struct bpf_map_def SEC("maps")</code>, que a libbpf não lê mais, e a seção
+          <code>license</code>, que o kernel exige.</p>
+      </div>
+      <div data-lang="en">
+        <p>The paper <em>Fast Packet Processing with eBPF and XDP: Concepts, Code, Challenges and
+          Applications</em>, by Vieira et al. (<a href="https://doi.org/10.1145/3371038">ACM
+          Computing Surveys 53(1), article 16</a>), teaches XDP with a series of C programs. This
+          section rewrites them in Vigil, one by one, and compares the two versions. The complete
+          examples are in the <code>ebpf-xdp/</code> folder of the repository, with a differential
+          test: the C and the Vigil version of each example run in the kernel, with
+          <code>BPF_PROG_TEST_RUN</code>, on the same 444 packets (hand-made cases and random
+          variations of them), and the test compares the verdicts, the output packets and the
+          contents of the maps. Both versions agree on everything on kernels 5.15, 6.1, 6.6, 6.12
+          and 6.18.</p>
+        <p>The C shown is the paper's, with the least needed to build with libbpf 1.x: maps
+          declared with BTF (<code>SEC(".maps")</code>) instead of
+          <code>struct bpf_map_def SEC("maps")</code>, which libbpf no longer reads, and the
+          <code>license</code> section, which the kernel requires.</p>
+      </div>
+
+      <h3><span data-lang="pt">dropworld: a estrutura de um programa</span><span data-lang="en">dropworld: the shape of a program</span></h3>
+      <p class="code-label">C</p>
+      <pre class="code">#include &lt;linux/bpf.h&gt;
+#include &lt;bpf/bpf_helpers.h&gt;
+
+SEC("drop-all")
+int drop(struct xdp_md *ctx) {
+    return XDP_DROP;
+}
+
+char _license[] SEC("license") = "GPL";</pre>
+      <p class="code-label">Vigil</p>
+      <pre class="code" data-try>from std.net import XdpContext, XdpAction
+
+@xdp
+def drop(ctx: XdpContext) -> XdpAction:
+    return XdpAction.DROP</pre>
+      <div data-lang="pt">
+        <p>O primeiro programa do artigo (Figura 3) descarta todo pacote. Em C, a macro
+          <code>SEC</code> põe a função numa seção do objeto ELF, cujo nome o carregador usa para
+          descobrir o tipo do programa; o parâmetro <code>struct xdp_md *</code> é o contexto e o
+          resultado é um <code>int</code>. Em Vigil, o decorador <code>@xdp</code> diz as duas
+          coisas, a seção e o tipo, e os tipos <code>XdpContext</code> e <code>XdpAction</code>
+          deixam o compilador conferir a assinatura: um programa XDP que devolvesse
+          <code>TcAction.OK</code> seria um erro de tipo. A licença é posta pelo compilador. O
+          objeto gerado tem as mesmas duas instruções do artigo, <code>r0 = 1; exit</code>.</p>
+      </div>
+      <div data-lang="en">
+        <p>The paper's first program (Figure 3) drops every packet. In C, the <code>SEC</code>
+          macro puts the function in a section of the ELF object, whose name the loader uses to
+          find out the type of the program; the <code>struct xdp_md *</code> parameter is the
+          context, and the result an <code>int</code>. In Vigil, the <code>@xdp</code> decorator
+          says both things, section and type, and the types <code>XdpContext</code> and
+          <code>XdpAction</code> let the compiler check the signature: an XDP program returning
+          <code>TcAction.OK</code> would be a type error. The compiler adds the license. The object
+          it makes has the paper's two instructions, <code>r0 = 1; exit</code>.</p>
+      </div>
+
+      <h3><span data-lang="pt">ip_tcp: o filtro clássico "ip and tcp"</span><span data-lang="en">ip_tcp: the classic "ip and tcp" filter</span></h3>
+      <div data-lang="pt">
+        <p>O Code 1 do artigo é o filtro que o <code>tcpdump</code> gera para
+          <code>ip and tcp</code> em BPF clássico (cBPF): lê 2 bytes no deslocamento 12 (o
+          EtherType) e compara com <code>0x800</code>, lê 1 byte no 23 (o protocolo IPv4) e compara
+          com 6. Como o kernel não carrega cBPF como programa XDP, as duas versões são programas XDP
+          com a mesma lógica: aceitar é <code>XDP_PASS</code>, rejeitar é <code>XDP_DROP</code>, e
+          uma leitura além do fim do pacote rejeita, como no cBPF.</p>
+      </div>
+      <div data-lang="en">
+        <p>The paper's Code 1 is the filter <code>tcpdump</code> makes for <code>ip and tcp</code>
+          in classic BPF (cBPF): it loads 2 bytes at offset 12 (the EtherType) and compares them
+          with <code>0x800</code>, loads 1 byte at 23 (the IPv4 protocol) and compares it with 6.
+          Since the kernel does not load cBPF as an XDP program, both versions are XDP programs
+          with the same logic: accepting is <code>XDP_PASS</code>, rejecting is
+          <code>XDP_DROP</code>, and a load past the end of the packet rejects, as in cBPF.</p>
+      </div>
+      <p class="code-label">C</p>
+      <pre class="code">SEC("xdp")
+int ip_tcp(struct xdp_md *ctx) {
+    void *data_end = (void *)(long)ctx->data_end;
+    unsigned char *data = (void *)(long)ctx->data;
+
+    if (data + 14 > (unsigned char *)data_end)    // load 2 bytes @ [12]
+        return XDP_DROP;
+    __u16 ethertype = (data[12] &lt;&lt; 8) | data[13];
+    if (ethertype != 0x800)                       // jump equal #0x800
+        return XDP_DROP;
+    if (data + 24 > (unsigned char *)data_end)    // load 1 byte @ [23]
+        return XDP_DROP;
+    if (data[23] != 6)                            // jump equal #6
+        return XDP_DROP;
+    return XDP_PASS;
+}</pre>
+      <p class="code-label">Vigil</p>
+      <pre class="code" data-try>from std.net import XdpContext, XdpAction, EthHdr, Byte, ETH_P_IP, IPPROTO_TCP
+
+@xdp
+def ip_tcp(ctx: XdpContext) -> XdpAction:
+    match ctx.parse[EthHdr](0):     # the 2 bytes at 12 are its `proto`
+        case Some(eth):
+            if eth.proto != ETH_P_IP:
+                return XdpAction.DROP
+        case None:
+            return XdpAction.DROP
+    match ctx.parse[Byte](23):
+        case Some(protocol):
+            if protocol.value == IPPROTO_TCP:
+                return XdpAction.PASS
+            return XdpAction.DROP
+        case None:
+            return XdpAction.DROP</pre>
+      <div data-lang="pt">
+        <p>Em C, cada leitura do pacote vem depois de uma comparação de ponteiros com
+          <code>data_end</code>; sem ela, o verificador rejeita o programa, e uma comparação com o
+          limite errado (13 em vez de 14) só aparece quando o programa é carregado. Em Vigil,
+          <code>ctx.parse[H](offset)</code> faz a comparação e devolve um <code>Option</code>:
+          <code>Some</code> com uma referência ao cabeçalho <code>H</code>, ou <code>None</code> se
+          o pacote for curto demais. O tamanho de <code>H</code> dá o limite, e o
+          <code>match</code> obriga a tratar o caso <code>None</code>. O campo
+          <code>eth.proto</code> já vem na ordem do hospedeiro, por isso é comparado direto com
+          <code>ETH_P_IP</code>, sem montar o número byte a byte. Aqui o <code>None</code> leva a
+          <code>DROP</code>; o próximo exemplo, em que ele leva ao veredito padrão, usa
+          <code>?</code>.</p>
+      </div>
+      <div data-lang="en">
+        <p>In C, every load from the packet comes after a pointer comparison with
+          <code>data_end</code>; without it the verifier rejects the program, and a comparison with
+          the wrong bound (13 instead of 14) only shows up when the program is loaded. In Vigil,
+          <code>ctx.parse[H](offset)</code> makes the comparison and returns an
+          <code>Option</code>: <code>Some</code> with a reference to the header <code>H</code>, or
+          <code>None</code> if the packet is too short. The size of <code>H</code> gives the bound,
+          and the <code>match</code> forces the <code>None</code> case to be handled. The field
+          <code>eth.proto</code> comes in host order, so it is compared with
+          <code>ETH_P_IP</code> directly, without building the number byte by byte. Here
+          <code>None</code> leads to <code>DROP</code>; the next example, where it leads to the
+          default verdict, uses <code>?</code>.</p>
+      </div>
+
+      <h3><span data-lang="pt">is_tcp: cabeçalhos e o operador <code>?</code></span><span data-lang="en">is_tcp: headers and the <code>?</code> operator</span></h3>
+      <p class="code-label">C</p>
+      <pre class="code">SEC("xdp")
+int isTCP( struct xdp_md *ctx ) {
+    void *data_end = (void *)(long) ctx->data_end;
+    void *data_begin = (void *)(long) ctx->data;
+    struct ethhdr* eth = data_begin;
+
+    // Check packet's size
+    if(eth + 1 > data_end)
+      return XDP_PASS;
+
+    // Check if Ethernet frame has IPv4 packet
+    if (eth->h_proto == bpf_htons( ETH_P_IP )) {
+        struct iphdr *ipv4 = (struct iphdr *)( ((void*)eth) + ETH_HLEN );
+
+        if(ipv4 + 1 > data_end)
+          return XDP_PASS;
+
+        // Check if IPv4 packet contains a TCP segment
+        if (ipv4->protocol == IPPROTO_TCP)
+          return XDP_PASS;
+    }
+    return XDP_DROP;
+}</pre>
+      <p class="code-label">Vigil</p>
+      <pre class="code" data-try>from std.net import XdpContext, XdpAction, EthHdr, Ipv4Hdr, ETH_HLEN, ETH_P_IP, IPPROTO_TCP
+
+@xdp
+def is_tcp(ctx: XdpContext) -> XdpAction:
+    eth = ctx.parse[EthHdr](0)?               # too short: XDP_PASS
+    if eth.proto == ETH_P_IP:
+        ipv4 = ctx.parse[Ipv4Hdr](ETH_HLEN)?  # too short: XDP_PASS
+        if ipv4.protocol == IPPROTO_TCP:
+            return XdpAction.PASS
+    return XdpAction.DROP</pre>
+      <div data-lang="pt">
+        <p>O Code 4 (§5.1) passa os segmentos TCP sobre IPv4 e descarta o resto. O C segue um
+          padrão que se repete em todo programa XDP: converter o ponteiro para o tipo do cabeçalho,
+          comparar <code>cabeçalho + 1</code> com <code>data_end</code> e, se o pacote for curto,
+          devolver <code>XDP_PASS</code>. Em Vigil, esse padrão é uma linha:
+          <code>ctx.parse[Ipv4Hdr](ETH_HLEN)?</code> converte, compara, e o <code>?</code>
+          devolve o veredito padrão de um programa XDP, <code>XDP_PASS</code>, quando o resultado é
+          <code>None</code>. O <code>bpf_htons</code> desaparece, pela mesma razão do exemplo
+          anterior. Esquecer a verificação, o erro mais comum em C, não tem como ser escrito: não há
+          outro jeito de obter um <code>Ipv4Hdr</code> a partir do pacote.</p>
+      </div>
+      <div data-lang="en">
+        <p>Code 4 (§5.1) passes the TCP segments over IPv4 and drops the rest. The C follows a
+          pattern that every XDP program repeats: cast the pointer to the header type, compare
+          <code>header + 1</code> with <code>data_end</code> and, if the packet is short, return
+          <code>XDP_PASS</code>. In Vigil that pattern is one line:
+          <code>ctx.parse[Ipv4Hdr](ETH_HLEN)?</code> casts, compares, and the <code>?</code>
+          returns the default verdict of an XDP program, <code>XDP_PASS</code>, when the result is
+          <code>None</code>. The <code>bpf_htons</code> goes away, for the reason of the previous
+          example. Forgetting the check, the most common mistake in C, cannot be written: there is
+          no other way to get an <code>Ipv4Hdr</code> out of the packet.</p>
+      </div>
+
+      <h3><span data-lang="pt">map_decl: declarar e usar um mapa</span><span data-lang="en">map_decl: declaring and using a map</span></h3>
+      <p class="code-label">C</p>
+      <pre class="code">struct {
+    __uint(type, BPF_MAP_TYPE_ARRAY);
+    __uint(key_size, sizeof(uint32_t));
+    __uint(value_size, sizeof(long));
+    __uint(max_entries, 256);
+} mapname SEC(".maps");
+
+SEC("xdp")
+int count(struct xdp_md *ctx) {
+    uint32_t key = 0;
+    long *n = bpf_map_lookup_elem(&amp;mapname, &amp;key);
+    if (n)
+        *n += 1;
+    return XDP_PASS;
+}</pre>
+      <p class="code-label">Vigil</p>
+      <pre class="code" data-try>from std.net import XdpContext, XdpAction
+
+map mapname: Array[i64, 256]
+
+@xdp
+def count(ctx: XdpContext) -> XdpAction:
+    match mapname.get(0):
+        case Some(n):
+            n += 1
+        case None:
+            pass
+    return XdpAction.PASS</pre>
+      <div data-lang="pt">
+        <p>O Code 2 declara um vetor de 256 <code>long</code>s indexado por <code>uint32_t</code>.
+          O artigo só declara o mapa; as duas versões acrescentam um programa que conta os pacotes
+          na posição 0, para que o mapa seja usado e testado. Em C, o mapa é descrito por tamanhos
+          em bytes (<code>key_size</code>, <code>value_size</code>), e
+          <code>bpf_map_lookup_elem</code> recebe e devolve ponteiros <code>void *</code>: nada
+          impede passar uma chave de outro tipo ou esquecer o <code>if (n)</code>, que o
+          verificador exige. Em Vigil, <code>Array[i64, 256]</code> diz o tipo dos valores (as
+          chaves de um array são <code>u32</code>), <code>get</code> devolve uma referência
+          opcional, e <code>n += 1</code> através dela altera o mapa.</p>
+      </div>
+      <div data-lang="en">
+        <p>Code 2 declares an array of 256 <code>long</code>s indexed by <code>uint32_t</code>. The
+          paper only declares the map; both versions add a program that counts the packets in
+          entry 0, so that the map is used and tested. In C, the map is described by sizes in bytes
+          (<code>key_size</code>, <code>value_size</code>), and <code>bpf_map_lookup_elem</code>
+          takes and returns <code>void *</code> pointers: nothing stops a key of another type, or
+          forgetting the <code>if (n)</code> the verifier demands. In Vigil,
+          <code>Array[i64, 256]</code> gives the type of the values (the keys of an array are
+          <code>u32</code>), <code>get</code> returns an optional reference, and
+          <code>n += 1</code> through it changes the map.</p>
+      </div>
+
+      <h3><span data-lang="pt">xdp1: VLANs e um mapa por CPU</span><span data-lang="en">xdp1: VLANs and a per-CPU map</span></h3>
+      <div data-lang="pt">
+        <p>O <code>xdp1</code> (§5.2.1), dos exemplos do kernel (<code>samples/bpf</code>), conta
+          os pacotes de cada protocolo IP e os descarta. Ele pula até duas tags VLAN (802.1Q ou
+          802.1ad) e lê o protocolo no cabeçalho IPv4 ou IPv6; o contador fica num mapa por CPU,
+          que o espaço de usuário soma.</p>
+      </div>
+      <div data-lang="en">
+        <p><code>xdp1</code> (§5.2.1), from the kernel's examples (<code>samples/bpf</code>),
+          counts the packets of each IP protocol and drops them. It skips up to two VLAN tags
+          (802.1Q or 802.1ad) and reads the protocol in the IPv4 or IPv6 header; the counter is in
+          a per-CPU map, which userspace sums.</p>
+      </div>
+      <p class="code-label">C</p>
+      <pre class="code">struct vlan_hdr {
+    __be16 h_vlan_TCI;
+    __be16 h_vlan_encapsulated_proto;
+};
+
+struct {
+    __uint(type, BPF_MAP_TYPE_PERCPU_ARRAY);
+    __uint(key_size, sizeof(__u32));
+    __uint(value_size, sizeof(long));
+    __uint(max_entries, 256);
+} rxcnt SEC(".maps");
+
+static int parse_ipv4(void *data, __u64 nh_off, void *data_end) {
+    struct iphdr *iph = data + nh_off;
+
+    if (iph + 1 > data_end)
+        return 0;
+    return iph->protocol;
+}
+
+static int parse_ipv6(void *data, __u64 nh_off, void *data_end) {
+    struct ipv6hdr *ip6h = data + nh_off;
+
+    if (ip6h + 1 > data_end)
+        return 0;
+    return ip6h->nexthdr;
+}
+
+SEC("xdp1")
+int xdp_prog1(struct xdp_md *ctx) {
+    void *data_end = (void *)(long)ctx->data_end;
+    void *data = (void *)(long)ctx->data;
+    struct ethhdr *eth = data;
+    int rc = XDP_DROP;
+    long *value;
+    __u16 h_proto;
+    __u64 nh_off;
+    __u32 ipproto;
+
+    nh_off = sizeof(*eth);
+    if (data + nh_off > data_end)
+        return rc;
+
+    h_proto = eth->h_proto;
+
+    if (h_proto == bpf_htons(ETH_P_8021Q) || h_proto == bpf_htons(ETH_P_8021AD)) {
+        struct vlan_hdr *vhdr;
+
+        vhdr = data + nh_off;
+        nh_off += sizeof(struct vlan_hdr);
+        if (data + nh_off > data_end)
+            return rc;
+        h_proto = vhdr->h_vlan_encapsulated_proto;
+    }
+    if (h_proto == bpf_htons(ETH_P_8021Q) || h_proto == bpf_htons(ETH_P_8021AD)) {
+        /* the same block again, for a second tag */
+    }
+
+    if (h_proto == bpf_htons(ETH_P_IP))
+        ipproto = parse_ipv4(data, nh_off, data_end);
+    else if (h_proto == bpf_htons(ETH_P_IPV6))
+        ipproto = parse_ipv6(data, nh_off, data_end);
+    else
+        ipproto = 0;
+
+    value = bpf_map_lookup_elem(&amp;rxcnt, &amp;ipproto);
+    if (value)
+        *value += 1;
+
+    return rc;
+}</pre>
+      <p class="code-label">Vigil</p>
+      <pre class="code" data-try>from std.net import XdpContext, XdpAction, EthHdr, Ipv4Hdr, Ipv6Hdr, ETH_HLEN, ETH_P_IP, ETH_P_IPV6
+
+const ETH_P_8021Q: u16 = 0x8100
+const ETH_P_8021AD: u16 = 0x88A8
+
+# struct vlan_hdr of linux/if_vlan.h
+@network_order
+struct VlanHdr:
+    tci: u16
+    encapsulated_proto: u16
+
+const VLAN_HLEN: u32 = 4
+
+map rxcnt: PerCpuArray[i64, 256]
+
+def parse_ipv4(ctx: XdpContext, nh_off: u32) -> u32:
+    match ctx.parse[Ipv4Hdr](nh_off):
+        case Some(iph):
+            return u32(iph.protocol)
+        case None:
+            return 0
+
+def parse_ipv6(ctx: XdpContext, nh_off: u32) -> u32:
+    match ctx.parse[Ipv6Hdr](nh_off):
+        case Some(ip6h):
+            return u32(ip6h.nexthdr)
+        case None:
+            return 0
+
+def is_vlan(h_proto: u16) -> bool:
+    return h_proto == ETH_P_8021Q or h_proto == ETH_P_8021AD
+
+@xdp
+def xdp_prog1(ctx: XdpContext) -> XdpAction:
+    rc = XdpAction.DROP
+    nh_off = ETH_HLEN
+    h_proto: u16 = 0
+    match ctx.parse[EthHdr](0):
+        case Some(eth):
+            h_proto = eth.proto
+        case None:
+            return rc
+
+    # two tags at most, as the two copies of the block in the C version
+    for _ in range(2):
+        if is_vlan(h_proto):
+            match ctx.parse[VlanHdr](nh_off):
+                case Some(vhdr):
+                    h_proto = vhdr.encapsulated_proto
+                    nh_off += VLAN_HLEN
+                case None:
+                    return rc
+
+    ipproto: u32 = 0
+    if h_proto == ETH_P_IP:
+        ipproto = parse_ipv4(ctx, nh_off)
+    elif h_proto == ETH_P_IPV6:
+        ipproto = parse_ipv6(ctx, nh_off)
+
+    match rxcnt.get(ipproto):
+        case Some(value):
+            value += 1
+        case None:
+            pass
+    return rc</pre>
+      <div data-lang="pt">
+        <p>Três diferenças aparecem aqui:</p>
+        <ul>
+          <li><strong>Cabeçalhos próprios.</strong> O C declara <code>struct vlan_hdr</code> com
+            campos <code>__be16</code> e converte cada comparação com <code>bpf_htons</code>. Em
+            Vigil, um struct com <code>@network_order</code> descreve um cabeçalho em ordem de
+            rede, e seus campos são lidos já convertidos: o <code>VlanHdr</code> definido no
+            programa funciona com <code>ctx.parse</code> como os da biblioteca padrão.</li>
+          <li><strong>O laço.</strong> O C repete o bloco da VLAN duas vezes, porque laços eram
+            proibidos pelo verificador quando o exemplo foi escrito. Em Vigil,
+            <code>for _ in range(2)</code> é um laço limitado, que o compilador aceita.</li>
+          <li><strong>O mapa por CPU.</strong> <code>PerCpuArray[i64, 256]</code> é o
+            <code>BPF_MAP_TYPE_PERCPU_ARRAY</code> do C, e o acesso é o mesmo de um array comum: o
+            programa vê só o valor da sua CPU.</li>
+        </ul>
+        <p>Os nomes do programa (<code>xdp_prog1</code>) e do mapa (<code>rxcnt</code>) são os do C
+          de propósito: a parte de espaço de usuário do exemplo (§5.2.2, <code>xdp1_user.c</code>)
+          procura os dois pelo nome, e o mesmo carregador, sem mudanças, funciona com o objeto em C
+          e com o objeto em Vigil. No teste, preso à interface <code>lo</code>, ele contou os 100
+          datagramas UDP enviados com cada um dos dois objetos.</p>
+      </div>
+      <div data-lang="en">
+        <p>Three differences show up here:</p>
+        <ul>
+          <li><strong>Headers of your own.</strong> The C declares <code>struct vlan_hdr</code>
+            with <code>__be16</code> fields and converts each comparison with
+            <code>bpf_htons</code>. In Vigil, a struct with <code>@network_order</code> describes a
+            header in network order, and its fields are read already converted: the
+            <code>VlanHdr</code> defined in the program works with <code>ctx.parse</code> as those
+            of the standard library do.</li>
+          <li><strong>The loop.</strong> The C repeats the VLAN block twice, because the verifier
+            forbade loops when the example was written. In Vigil, <code>for _ in range(2)</code> is
+            a bounded loop, which the compiler accepts.</li>
+          <li><strong>The per-CPU map.</strong> <code>PerCpuArray[i64, 256]</code> is the C's
+            <code>BPF_MAP_TYPE_PERCPU_ARRAY</code>, and it is used as a plain array: the program
+            sees only the value of its own CPU.</li>
+        </ul>
+        <p>The names of the program (<code>xdp_prog1</code>) and of the map (<code>rxcnt</code>)
+          are the C's on purpose: the userspace part of the example (§5.2.2,
+          <code>xdp1_user.c</code>) looks both up by name, and the same loader, unchanged, works
+          with the C object and with the Vigil one. In the test, attached to the
+          <code>lo</code> interface, it counted the 100 UDP datagrams sent with each of the two
+          objects.</p>
+      </div>
+
+      <h3><span data-lang="pt">tracker: XDP e TC com um mapa comum</span><span data-lang="en">tracker: XDP and TC sharing a map</span></h3>
+      <div data-lang="pt">
+        <p>O último exemplo (§5.3) junta dois tipos de programa: um XDP, na recepção, e um TC, no
+          envio, contam os pacotes e os bytes trocados com cada par de endereços IPv4 num mesmo
+          mapa hash.</p>
+      </div>
+      <div data-lang="en">
+        <p>The last example (§5.3) puts two program types together: an XDP program, on receive,
+          and a TC one, on send, count the packets and bytes exchanged with each pair of IPv4
+          addresses in one hash map.</p>
+      </div>
+      <p class="code-label">C</p>
+      <pre class="code">struct pair {
+    uint32_t lip; // local IP
+    uint32_t rip; // remote IP
+};
+
+struct stats {
+    uint64_t tx_cnt;
+    uint64_t rx_cnt;
+    uint64_t tx_bytes;
+    uint64_t rx_bytes;
+};
+
+struct {
+    __uint(type, BPF_MAP_TYPE_HASH);
+    __uint(key_size, sizeof(struct pair));
+    __uint(value_size, sizeof(struct stats));
+    __uint(max_entries, 2048);
+} trackers SEC(".maps");
+
+static bool parse_ipv4(bool is_rx, void* data, void* data_end, struct pair *pair){
+    struct ethhdr *eth = data;
+    struct iphdr *ip;
+
+    if(data + sizeof(struct ethhdr) > data_end)
+        return false;
+
+    if(bpf_ntohs(eth->h_proto) != ETH_P_IP)
+        return false;
+
+    ip = data + sizeof(struct ethhdr);
+
+    if ((void*) ip + sizeof(struct iphdr) > data_end)
+        return false;
+
+    pair->lip = is_rx ? ip->daddr : ip->saddr;
+    pair->rip = is_rx ? ip->saddr : ip->daddr;
+
+    return true;
+}
+
+static void update_stats(bool is_rx, struct pair *key, long long bytes){
+    struct stats *stats, newstats = {0,0,0,0};
+
+    stats = bpf_map_lookup_elem(&amp;trackers, key);
+    if(stats){
+        if(is_rx){
+            stats->rx_cnt++;
+            stats->rx_bytes += bytes;
+        }else{
+            stats->tx_cnt++;
+            stats->tx_bytes += bytes;
+        }
+    }else{
+        if(is_rx){
+            newstats.rx_cnt = 1;
+            newstats.rx_bytes = bytes;
+        }else{
+            newstats.tx_cnt = 1;
+            newstats.tx_bytes = bytes;
+        }
+
+        bpf_map_update_elem(&amp;trackers, key, &amp;newstats, BPF_NOEXIST);
+    }
+}
+
+SEC("rx")
+int track_rx(struct xdp_md *ctx)
+{
+    void *data_end = (void *)(long)ctx->data_end;
+    void *data = (void *)(long)ctx->data;
+    struct pair pair;
+
+    if(!parse_ipv4(true,data,data_end,&amp;pair))
+        return XDP_PASS;
+
+    // Update RX statistics
+    update_stats(true,&amp;pair,data_end-data);
+
+    return XDP_PASS;
+}
+
+SEC("tx")
+int track_tx(struct __sk_buff *skb)
+{
+    void *data_end = (void *)(long)skb->data_end;
+    void *data = (void *)(long)skb->data;
+    struct pair pair;
+
+    if(!parse_ipv4(false,data,data_end,&amp;pair))
+        return TC_ACT_OK;
+
+    // Update TX statistics
+    update_stats(false,&amp;pair,data_end-data);
+
+    return TC_ACT_OK;
+}</pre>
+      <p class="code-label">Vigil</p>
+      <pre class="code" data-try>from std.net import XdpContext, XdpAction, TcContext, TcAction, EthHdr, Ipv4Hdr, ETH_HLEN, ETH_P_IP
+
+struct Pair:
+    lip: u32    # local IP
+    rip: u32    # remote IP
+
+struct Stats:
+    tx_cnt: u64
+    rx_cnt: u64
+    tx_bytes: u64
+    rx_bytes: u64
+
+map trackers: Hash[Pair, Stats](max_entries=2048)
+
+# On RX the destination is the local address; on TX, the source.
+def pair_of(is_rx: bool, ip: Ipv4Hdr) -> Pair:
+    if is_rx:
+        return Pair(ip.daddr, ip.saddr)
+    return Pair(ip.saddr, ip.daddr)
+
+def update_stats(is_rx: bool, key: Pair, bytes: u64):
+    match trackers.get(key):
+        case Some(stats):
+            if is_rx:
+                stats.rx_cnt += 1
+                stats.rx_bytes += bytes
+            else:
+                stats.tx_cnt += 1
+                stats.tx_bytes += bytes
+        case None:
+            if is_rx:
+                trackers.insert(key, Stats(0, 1, 0, bytes))
+            else:
+                trackers.insert(key, Stats(1, 0, bytes, 0))
+
+@xdp
+def track_rx(ctx: XdpContext) -> XdpAction:
+    eth = ctx.parse[EthHdr](0)?             # not IPv4: XDP_PASS
+    if eth.proto != ETH_P_IP:
+        return XdpAction.PASS
+    ip = ctx.parse[Ipv4Hdr](ETH_HLEN)?
+    update_stats(True, pair_of(True, ip), u64(ctx.len()))
+    return XdpAction.PASS
+
+@tc(direction="egress")
+def track_tx(ctx: TcContext) -> TcAction:
+    eth = ctx.parse[EthHdr](0)?             # not IPv4: TC_ACT_OK
+    if eth.proto != ETH_P_IP:
+        return TcAction.OK
+    ip = ctx.parse[Ipv4Hdr](ETH_HLEN)?
+    update_stats(False, pair_of(False, ip), u64(ctx.len()))
+    return TcAction.OK</pre>
+      <div data-lang="pt">
+        <p>Em C, o <code>parse_ipv4</code> recebe os ponteiros do pacote e preenche a chave por um
+          ponteiro de saída, devolvendo <code>false</code> quando o pacote não serve. Em Vigil, a
+          análise do pacote fica nos programas, com <code>?</code>, e <code>pair_of</code> só monta
+          a chave a partir de um <code>Ipv4Hdr</code> já verificado. O mesmo
+          <code>?</code> devolve <code>XDP_PASS</code> em <code>track_rx</code> e
+          <code>TC_ACT_OK</code> em <code>track_tx</code>: o padrão vem do tipo de cada programa.
+          <code>ctx.len()</code> é o <code>data_end - data</code> do C.</p>
+        <p>O mapa é declarado com os tipos da chave e do valor, <code>Hash[Pair, Stats]</code>, e
+          os dois programas, no mesmo objeto, o compartilham. O artigo usa a fixação
+          (<em>pinning</em>) do iproute2 para isso, que só é necessária quando os programas vêm de
+          objetos diferentes. Duas diferenças, nenhuma visível nos vereditos:</p>
+        <ul>
+          <li>Vigil lê os campos dos cabeçalhos na ordem do hospedeiro, e por isso guarda os
+            endereços da chave assim; o C os guarda como estão no pacote. Quem lê o mapa no espaço
+            de usuário (e o teste diferencial) inverte os bytes de cada endereço.</li>
+          <li>Uma entrada nova é escrita com <code>insert</code>, que sobrescreve
+            (<code>BPF_ANY</code>), depois de uma consulta que falhou; o C usa
+            <code>BPF_NOEXIST</code>. O resultado só muda se outra CPU criar o mesmo par entre as
+            duas chamadas.</li>
+        </ul>
+      </div>
+      <div data-lang="en">
+        <p>In C, <code>parse_ipv4</code> takes the packet pointers and fills the key through an
+          output pointer, returning <code>false</code> when the packet does not fit. In Vigil, the
+          parsing stays in the programs, with <code>?</code>, and <code>pair_of</code> only builds
+          the key from an <code>Ipv4Hdr</code> already checked. The same <code>?</code> returns
+          <code>XDP_PASS</code> in <code>track_rx</code> and <code>TC_ACT_OK</code> in
+          <code>track_tx</code>: the default comes from the type of each program.
+          <code>ctx.len()</code> is the C's <code>data_end - data</code>.</p>
+        <p>The map is declared with the types of its key and value, <code>Hash[Pair, Stats]</code>,
+          and the two programs, in the same object, share it. The paper uses iproute2's pinning
+          for that, which is only needed when the programs come from different objects. Two
+          differences, neither visible in the verdicts:</p>
+        <ul>
+          <li>Vigil reads header fields in host order, so it stores the addresses of the key that
+            way; the C stores them as they are in the packet. Whoever reads the map from userspace
+            (and the differential test) swaps the bytes of each address.</li>
+          <li>A new entry is written with <code>insert</code>, which overwrites
+            (<code>BPF_ANY</code>), after a failed lookup; the C uses <code>BPF_NOEXIST</code>.
+            The result differs only if another CPU adds the same pair between the two calls.</li>
+        </ul>
+      </div>
+      <div class="callout">
+        <p data-lang="pt"><strong>Para rodar.</strong> Em <code>ebpf-xdp/</code>,
+          <code>nix run .#vm-test</code> compila as duas versões de cada exemplo e roda o teste
+          diferencial numa máquina virtual por kernel, sem root; numa máquina com as ferramentas,
+          <code>make</code> e <code>sudo make test</code> rodam o teste no kernel em execução.</p>
+        <p data-lang="en"><strong>To run it.</strong> In <code>ebpf-xdp/</code>,
+          <code>nix run .#vm-test</code> builds both versions of each example and runs the
+          differential test in a virtual machine per kernel, without root; on a machine with the
+          tools, <code>make</code> and <code>sudo make test</code> run the test on the running
+          kernel.</p>
+      </div>
 
       <!-- ================================================================== -->
       <h2 id="next"><span data-lang="pt">Próximos passos</span><span data-lang="en">Next steps</span></h2>
