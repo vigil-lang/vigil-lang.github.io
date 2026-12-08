@@ -53,7 +53,7 @@
         <button class="tab active" data-tab="diagnostics"><span data-lang="pt">Diagnósticos</span><span data-lang="en">Diagnostics</span> <span class="badge" id="badge-diag">·</span></button>
         <button class="tab" data-tab="programs"><span data-lang="pt">Programas</span><span data-lang="en">Programs</span></button>
         <button class="tab" data-tab="ir">LLVM IR</button>
-        <button class="tab" data-tab="ebpf"><span data-lang="pt">eBPF certificado</span><span data-lang="en">Certified eBPF</span></button>
+        <button class="tab" data-tab="ebpf">eBPF</button>
         <button class="tab" data-tab="run"><span data-lang="pt">Executar</span><span data-lang="en">Run</span></button>
       </div>
       <div class="panel active" id="panel-diagnostics"><p class="loading"><span data-lang="pt">Carregando o compilador…</span><span data-lang="en">Loading the compiler…</span></p></div>
@@ -62,12 +62,12 @@
       <div class="panel" id="panel-ebpf"></div>
       <div class="panel" id="panel-run">
         <div class="notice">
-          <span data-lang="pt">Executa no navegador o código eBPF do <strong>backend certificado</strong>,
-            num interpretador, para os programas XDP e TC que estão em Vigil Core (veja o
-            <a href="tutorial.html#core">tutorial</a>).</span>
-          <span data-lang="en">Runs the eBPF code of the <strong>certified backend</strong> in the
-            browser, in an interpreter, for the XDP and TC programs that are in Vigil Core (see the
-            <a href="tutorial.html#core">tutorial</a>).</span>
+          <span data-lang="pt">Executa no navegador, num interpretador, o código eBPF que o compilador
+            gera sem LLVM para os programas XDP e TC mais simples (veja o
+            <a href="tutorial.html#browser">tutorial</a>).</span>
+          <span data-lang="en">Runs in the browser, in an interpreter, the eBPF code the compiler
+            makes without LLVM for the simplest XDP and TC programs (see the
+            <a href="tutorial.html#browser">tutorial</a>).</span>
         </div>
         <div class="run-form">
           <div class="row">

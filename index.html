@@ -195,9 +195,9 @@ def firewall(ctx: XdpContext) -> XdpAction:
       <h2><span data-lang="pt">Comece agora</span><span data-lang="en">Get started</span></h2>
       <p class="lead">
         <span data-lang="pt">O compilador é um único executável, com a biblioteca padrão embutida. Para
-          gerar objetos eBPF pelo LLVM ele usa o clang; o backend certificado e o playground dispensam.</span>
+          gerar objetos eBPF pelo LLVM ele usa o clang; o playground dispensa.</span>
         <span data-lang="en">The compiler is a single executable, with the standard library built in. It
-          uses clang to make eBPF objects through LLVM; the certified backend and the playground do not.</span>
+          uses clang to make eBPF objects through LLVM; the playground does not.</span>
       </p>
       <div class="steps">
         <div class="step">
@@ -237,13 +237,6 @@ def firewall(ctx: XdpContext) -> XdpAction:
             <pre class="code small">vigil check examples/xdp_firewall.vg
 vigil build examples/xdp_firewall.vg -o firewall.o     # clang ≥ 15
 vigil build examples/xdp_firewall.vg --emit ir         # LLVM IR, no clang</pre>
-          </div>
-        </div>
-        <div class="step">
-          <div>
-            <h3><span data-lang="pt">Ou use o backend certificado, sem LLVM</span><span data-lang="en">Or use the certified backend, without LLVM</span></h3>
-            <pre class="code small">vigil build examples/xdp_certified.vg --certified --emit asm
-vigil simulate examples/xdp_certified.vg --packet "0000…"</pre>
           </div>
         </div>
         <div class="step">

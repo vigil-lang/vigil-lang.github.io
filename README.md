@@ -8,7 +8,7 @@ choice is remembered, and `?lang=pt` or `?lang=en` in a URL sets it):
 - `tutorial.html`: a tutorial of the language, each example opening in the
   playground;
 - `playground.html`: an editor with diagnostics, programs and maps, LLVM IR,
-  the eBPF code of the certified backend, and runs on packets.
+  the eBPF code made without LLVM, and runs on packets.
 
 `pkg/` holds the compiler in WebAssembly, built by `../compiler/build-wasm.sh`.
 The site needs no build step and no external resources, but WebAssembly must

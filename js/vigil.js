@@ -255,7 +255,7 @@ export class Editor {
 }
 
 // ---------------------------------------------------------------------------
-// Packets for the runs of programs of Vigil Core.
+// Packets for the runs of programs in the browser.
 
 function hex(bytes) {
   return bytes.map((b) => b.toString(16).padStart(2, "0")).join(" ");

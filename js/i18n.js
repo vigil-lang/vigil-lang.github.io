@@ -88,8 +88,8 @@ const STRINGS = {
   // Home page.
   "home.compiling": { pt: "Compilando…", en: "Compiling…" },
   "home.notCore": {
-    pt: "Compilou, mas só programas de Vigil Core rodam no navegador. Abra o playground para ver o LLVM IR.",
-    en: "It compiles, but only programs of Vigil Core run in the browser. Open the playground to see the LLVM IR.",
+    pt: "Compilou, mas só os programas mais simples, sem mapas nem helpers, rodam no navegador. Abra o playground para ver o LLVM IR.",
+    en: "It compiles, but only the simplest programs, without maps or helpers, run in the browser. Open the playground to see the LLVM IR.",
   },
   "home.result": {
     pt: "{0} instruções eBPF, {1} executadas, compilado em {2} ms",
@@ -149,17 +149,17 @@ const STRINGS = {
   "pg.fixForEbpf": { pt: "Corrija os erros para ver o código eBPF.", en: "Fix the errors to see the eBPF code." },
   "pg.noPacketPrograms": { pt: "Nenhum programa XDP ou TC.", en: "No XDP or TC programs." },
   "pg.ebpfNotice": {
-    pt: "O <strong>backend certificado</strong> compila programas de Vigil Core direto para instruções eBPF, sem LLVM. Abaixo, o programa em Vigil Core e as instruções para o kernel.",
-    en: "The <strong>certified backend</strong> compiles programs of Vigil Core straight to eBPF instructions, without LLVM. Below, the program in Vigil Core and the instructions for the kernel.",
+    pt: "Para os programas XDP e TC mais simples, o compilador gera as instruções eBPF diretamente, sem LLVM. Abaixo, as instruções para o kernel.",
+    en: "For the simplest XDP and TC programs, the compiler makes the eBPF instructions directly, without LLVM. Below, the instructions for the kernel.",
   },
   "pg.ebpfHeader": { pt: "{0} instruções, {1} B de pilha", en: "{0} instructions, {1} B of stack" },
   "pg.notInCore": {
-    pt: "Este programa não está no subconjunto do backend certificado (o LLVM IR continua disponível):",
-    en: "This program is outside the subset of the certified backend (the LLVM IR is still available):",
+    pt: "Este programa usa recursos que a geração sem LLVM não cobre (o LLVM IR continua disponível):",
+    en: "This program uses features that the generation without LLVM does not cover (the LLVM IR is still available):",
   },
   "pg.noRunnable": {
-    pt: "Nenhum programa deste código está em Vigil Core. Experimente os exemplos “executáveis”.",
-    en: "No program of this code is in Vigil Core. Try the “runnable” examples.",
+    pt: "Nenhum programa deste código roda no navegador. Experimente os exemplos “executáveis”.",
+    en: "No program of this code runs in the browser. Try the “runnable” examples.",
   },
   "pg.fixToRun": { pt: "Corrija os erros para executar.", en: "Fix the errors to run." },
   "pg.r0": { pt: "Valor de retorno (r0)", en: "Return value (r0)" },

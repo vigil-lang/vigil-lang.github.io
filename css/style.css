@@ -363,6 +363,7 @@ pre.code.rejected { border-left: 4px solid var(--err); }
   text-transform: uppercase;
   color: var(--muted);
 }
+.code-label a { font-family: var(--mono); font-weight: 400; letter-spacing: normal; text-transform: none; }
 
 .tok-comment { color: #8b88a6; font-style: italic; }
 .tok-string { color: #b5e08a; }

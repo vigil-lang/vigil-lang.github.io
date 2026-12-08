@@ -279,7 +279,6 @@ function renderEbpf(result) {
       .map((c) =>
         c.ok
           ? `<h3><code>${escapeHtml(c.name)}</code> — ${t("pg.ebpfHeader", c.insns, c.stack)}</h3>
-             <details><summary>Vigil Core</summary><pre class="code small">${highlight(c.core)}</pre></details>
              <pre class="code small">${highlightAsm(c.asm)}</pre>`
           : `<div class="notice">${t("pg.notInCore")}</div><pre class="code small">${escapeHtml(c.error)}</pre>`,
       )

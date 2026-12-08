@@ -1,5 +1,5 @@
 // The home page: highlighted snippets, and the "try it" box, which
-// compiles a filter of Vigil Core in the browser and runs it on a packet.
+// compiles a filter in the browser and runs it on a packet.
 
 import { Editor, PACKETS, compile, highlight, playgroundLink, run } from "./vigil.js";
 import { mountSwitcher, onLangChange, t } from "./i18n.js";
