@@ -77,6 +77,227 @@
       </div>
 
       <!-- ================================================================== -->
+      <h2 id="install"><span data-lang="pt">Instalação e editores</span><span data-lang="en">Installing Vigil and setting up an editor</span></h2>
+      <div data-lang="pt">
+        <p>Os exemplos deste tutorial rodam no playground, sem instalar nada. Para compilar
+          programas na sua máquina e carregá-los no kernel, instale o compilador. Ele é um único
+          executável, <code>vigil</code>, com a biblioteca padrão embutida.</p>
+      </div>
+      <div data-lang="en">
+        <p>The examples of this tutorial run in the playground, with nothing to install. To build
+          programs on your machine and load them into the kernel, install the compiler. It is a
+          single executable, <code>vigil</code>, with the standard library built in.</p>
+      </div>
+
+      <h3><span data-lang="pt">O compilador</span><span data-lang="en">The compiler</span></h3>
+      <p class="code-label">Linux · macOS</p>
+      <pre class="code">curl -fsSL https://vigil-lang.github.io/install.sh | sh</pre>
+      <p class="code-label">Windows · PowerShell</p>
+      <pre class="code">irm https://vigil-lang.github.io/install.ps1 | iex</pre>
+      <div data-lang="pt">
+        <p>O script baixa o binário da última release para o seu sistema (Linux, macOS ou Windows,
+          em x86_64 ou aarch64), confere o SHA-256 e o instala em <code>~/.local/bin</code> ou, no
+          Windows, em <code>%LOCALAPPDATA%\Programs\vigil</code>, que ele põe no <code>PATH</code> do
+          usuário, sem pedir administrador. Leia o <a href="install.sh">install.sh</a> ou o
+          <a href="install.ps1">install.ps1</a> antes de executá-lo, se preferir. Para conferir:</p>
+      </div>
+      <div data-lang="en">
+        <p>The script downloads the binary of the latest release for your system (Linux, macOS or
+          Windows, on x86_64 or aarch64), checks its SHA-256 and installs it in
+          <code>~/.local/bin</code> or, on Windows, in <code>%LOCALAPPDATA%\Programs\vigil</code>,
+          which it adds to the user's <code>PATH</code>, without administrator rights. You can read
+          <a href="install.sh">install.sh</a> or <a href="install.ps1">install.ps1</a> before
+          running it. To check the install:</p>
+      </div>
+      <pre class="code">vigil --version</pre>
+      <div data-lang="pt">
+        <p>O script aceita variáveis de ambiente: <code>VIGIL_VERSION</code> escolhe uma release
+          (<code>v0.1.4</code>), <code>VIGIL_INSTALL_DIR</code> o diretório e
+          <code>VIGIL_EDITORS</code> os editores (veja abaixo).</p>
+        <p>O <code>vigil check</code> e o <code>vigil build --emit ir</code> funcionam só com o
+          <code>vigil</code>. Para gerar o objeto eBPF que vai para o kernel, o compilador usa o
+          <strong>clang 15 ou mais novo</strong>: instale-o pelo gerenciador de pacotes
+          (<code>apt install clang</code>, <code>dnf install clang</code>, <code>brew install
+          llvm</code>) ou, no Windows, com <code>winget install LLVM.LLVM</code>.</p>
+        <p>Para compilar a partir do código-fonte, com Rust 1.85 ou mais novo, clone o compilador
+          e a biblioteca padrão lado a lado:</p>
+      </div>
+      <div data-lang="en">
+        <p>The script takes environment variables: <code>VIGIL_VERSION</code> picks a release
+          (<code>v0.1.4</code>), <code>VIGIL_INSTALL_DIR</code> the directory and
+          <code>VIGIL_EDITORS</code> the editors (see below).</p>
+        <p><code>vigil check</code> and <code>vigil build --emit ir</code> need only
+          <code>vigil</code>. To make the eBPF object that goes into the kernel, the compiler uses
+          <strong>clang 15 or newer</strong>: install it with your package manager
+          (<code>apt install clang</code>, <code>dnf install clang</code>, <code>brew install
+          llvm</code>) or, on Windows, with <code>winget install LLVM.LLVM</code>.</p>
+        <p>To build from source, with Rust 1.85 or newer, clone the compiler and the standard
+          library side by side:</p>
+      </div>
+      <pre class="code">git clone https://github.com/vigil-lang/vigil compiler
+git clone https://github.com/vigil-lang/std std
+cd compiler
+cargo build --release          # target/release/vigil</pre>
+
+      <h3><span data-lang="pt">O editor</span><span data-lang="en">The editor</span></h3>
+      <div data-lang="pt">
+        <p>O compilador traz um servidor de linguagem, <code>vigil lsp</code>. No editor, ele dá:</p>
+        <ul>
+          <li>os erros de <code>vigil check</code> enquanto você digita;</li>
+          <li>completação de nomes, de membros depois do <code>.</code> e de decoradores depois do
+            <code>@</code>, e a assinatura da função que está sendo chamada;</li>
+          <li>tipos e assinaturas ao passar o mouse, e os tipos inferidos das variáveis no próprio
+            código;</li>
+          <li>ir para a definição (inclusive na biblioteca padrão), referências, renomear variáveis
+            e formatar o arquivo;</li>
+          <li>acima de cada programa, o número de instruções, a pilha usada e o trabalho do
+            verificador, medidos quando o arquivo é salvo (com o clang), e um comando que mostra o
+            LLVM IR gerado.</li>
+        </ul>
+        <p>O script de instalação procura VS Code (e VSCodium e Cursor), Neovim 0.11+ e Emacs 29+
+          na sua máquina e, depois de perguntar, instala o suporte de cada um. Ele não edita a
+          configuração de nenhum editor: a extensão do VS Code entra por <code>code
+          --install-extension</code>, o pacote do Neovim vai para o diretório <code>pack</code> e o
+          <code>vigil-mode</code> do Emacs passa pelo gerenciador de pacotes. Para escolher:</p>
+      </div>
+      <div data-lang="en">
+        <p>The compiler comes with a language server, <code>vigil lsp</code>. In an editor, it
+          gives:</p>
+        <ul>
+          <li>the errors of <code>vigil check</code> as you type;</li>
+          <li>completion of names, of members after <code>.</code> and of decorators after
+            <code>@</code>, and the signature of the function being called;</li>
+          <li>types and signatures on hover, and the inferred types of variables in the code
+            itself;</li>
+          <li>go to definition (into the standard library too), references, renaming of
+            variables and formatting;</li>
+          <li>above each program, its number of instructions, its stack and the work of the
+            verifier, measured when the file is saved (with clang), and a command that shows the
+            generated LLVM IR.</li>
+        </ul>
+        <p>The install script looks for VS Code (and VSCodium and Cursor), Neovim 0.11+ and Emacs
+          29+ on your machine and, after asking, installs the support for each. It edits the
+          configuration of no editor: the VS Code extension goes in through <code>code
+          --install-extension</code>, the Neovim package into its <code>pack</code> directory and
+          Emacs's <code>vigil-mode</code> through its package manager. To choose:</p>
+      </div>
+      <pre class="code"># asks before installing the support of the editors it finds
+curl -fsSL https://vigil-lang.github.io/install.sh | sh
+# does not ask
+curl -fsSL https://vigil-lang.github.io/install.sh | sh -s -- --yes
+# one editor, or a list such as vscode,emacs
+curl -fsSL https://vigil-lang.github.io/install.sh | sh -s -- --editors=nvim
+# the compiler only
+curl -fsSL https://vigil-lang.github.io/install.sh | VIGIL_EDITORS=none sh
+# removes the support of the editors
+curl -fsSL https://vigil-lang.github.io/install.sh | sh -s -- --uninstall-editors</pre>
+      <div data-lang="pt">
+        <p>No Windows, defina a variável antes: <code>$env:VIGIL_EDITORS = "vscode,nvim"</code>,
+          ou <code>"none"</code>, ou <code>"uninstall"</code> para remover o suporte aos editores.
+          Para instalar à mão, sem o script, use os arquivos <code>vigil.vsix</code> e
+          <code>vigil-editors.tar.gz</code> da release do compilador, como abaixo.</p>
+      </div>
+      <div data-lang="en">
+        <p>On Windows, set the variable first: <code>$env:VIGIL_EDITORS = "vscode,nvim"</code>, or
+          <code>"none"</code>, or <code>"uninstall"</code> to remove the editor support. To install
+          by hand, without the script, use the files <code>vigil.vsix</code> and
+          <code>vigil-editors.tar.gz</code> of the release of the compiler, as below.</p>
+      </div>
+
+      <p class="code-label">VS Code · VSCodium · Cursor</p>
+      <pre class="code">curl -fLO https://github.com/vigil-lang/vigil/releases/latest/download/vigil.vsix
+code --install-extension vigil.vsix</pre>
+      <div data-lang="pt">
+        <p>A extensão colore os arquivos <code>.vg</code> e inicia o servidor com o
+          <code>vigil</code> do <code>PATH</code> (a configuração <code>vigil.server.path</code>
+          escolhe outro). A paleta de comandos tem <em>Vigil: Build and measure the programs</em>,
+          <em>Vigil: Show the LLVM IR</em> e <em>Vigil: Restart the language server</em>.</p>
+      </div>
+      <div data-lang="en">
+        <p>The extension highlights <code>.vg</code> files and starts the server with the
+          <code>vigil</code> on the <code>PATH</code> (the setting <code>vigil.server.path</code>
+          picks another). The command palette has <em>Vigil: Build and measure the programs</em>,
+          <em>Vigil: Show the LLVM IR</em> and <em>Vigil: Restart the language server</em>.</p>
+      </div>
+
+      <p class="code-label">Neovim 0.11+</p>
+      <pre class="code">curl -fLO https://github.com/vigil-lang/vigil/releases/latest/download/vigil-editors.tar.gz
+tar -xzf vigil-editors.tar.gz nvim
+data=$(nvim --headless -u NONE -c 'lua io.stdout:write(vim.fn.stdpath("data"))' -c 'qa!')
+mkdir -p "$data/site/pack/vigil/start"
+cp -R nvim "$data/site/pack/vigil/start/vigil"</pre>
+      <div data-lang="pt">
+        <p>É um pacote que o Neovim carrega ao iniciar, sem mudanças no seu
+          <code>init.lua</code>: detecta <code>.vg</code>, colore, indenta e liga o servidor. Os
+          comandos <code>:VigilBuild</code> e <code>:VigilShowIr</code> compilam e mostram o LLVM IR.
+          No <code>init.lua</code>, <code>vim.g.vigil_lsp = false</code> desliga o servidor e
+          <code>vim.lsp.config("vigil", { cmd = { "/caminho/vigil", "lsp" } })</code> muda o
+          comando. Para desinstalar, apague o diretório.</p>
+      </div>
+      <div data-lang="en">
+        <p>It is a package Neovim loads at startup, with no changes to your
+          <code>init.lua</code>: it detects <code>.vg</code>, highlights, indents and enables the
+          server. The commands <code>:VigilBuild</code> and <code>:VigilShowIr</code> build and
+          show the LLVM IR. In <code>init.lua</code>, <code>vim.g.vigil_lsp = false</code> turns the
+          server off and <code>vim.lsp.config("vigil", { cmd = { "/path/to/vigil", "lsp" } })</code>
+          changes the command. To uninstall, remove the directory.</p>
+      </div>
+
+      <p class="code-label">Emacs 29+</p>
+      <pre class="code">curl -fLO https://github.com/vigil-lang/vigil/releases/latest/download/vigil-editors.tar.gz
+tar -xzf vigil-editors.tar.gz emacs/vigil-mode.el
+emacs --batch --eval '(progn (package-initialize) (package-install-file "emacs/vigil-mode.el"))'</pre>
+      <div data-lang="pt">
+        <p>O <code>vigil-mode</code> colore e indenta os arquivos <code>.vg</code> e diz ao Eglot
+          como iniciar o servidor: <code>M-x eglot</code> num arquivo Vigil. Para iniciá-lo sempre,
+          ponha no <code>init.el</code>:</p>
+      </div>
+      <div data-lang="en">
+        <p><code>vigil-mode</code> highlights and indents <code>.vg</code> files and tells Eglot how
+          to start the server: <code>M-x eglot</code> in a Vigil file. To start it always, put in
+          <code>init.el</code>:</p>
+      </div>
+      <pre class="code">(add-hook 'vigil-mode-hook #'eglot-ensure)</pre>
+      <div data-lang="pt">
+        <p>O Eglot não mostra as medidas acima dos programas: <code>C-c C-b</code> compila o
+          projeto e <code>C-c C-i</code> abre o LLVM IR. Para desinstalar, <code>M-x
+          package-delete</code> em <code>vigil-mode</code>.</p>
+      </div>
+      <div data-lang="en">
+        <p>Eglot does not show the measures above the programs: <code>C-c C-b</code> builds the
+          project and <code>C-c C-i</code> opens the LLVM IR. To uninstall, <code>M-x
+          package-delete</code> on <code>vigil-mode</code>.</p>
+      </div>
+
+      <p class="code-label">Helix · <span data-lang="pt">outros editores</span><span data-lang="en">other editors</span></p>
+      <div data-lang="pt">
+        <p>Qualquer editor que rode um servidor de linguagem pela entrada e saída padrão funciona
+          com <code>vigil lsp</code> para os arquivos <code>*.vg</code>, com a raiz no
+          <code>vigil.toml</code>: Helix, Kate, Sublime Text com o pacote LSP. No Helix, em
+          <code>languages.toml</code> (ele não tem uma gramática de Vigil, então o código não é
+          colorido, mas o resto funciona):</p>
+      </div>
+      <div data-lang="en">
+        <p>Any editor that runs a language server over standard input and output works with
+          <code>vigil lsp</code> for the files <code>*.vg</code>, with the root at
+          <code>vigil.toml</code>: Helix, Kate, Sublime Text with its LSP package. In Helix, in
+          <code>languages.toml</code> (it has no grammar of Vigil, so the code is not highlighted,
+          but the rest works):</p>
+      </div>
+      <pre class="code">[language-server.vigil]
+command = "vigil"
+args = ["lsp"]
+
+[[language]]
+name = "vigil"
+scope = "source.vigil"
+file-types = ["vg"]
+roots = ["vigil.toml"]
+comment-token = "#"
+indent = { tab-width = 4, unit = "    " }
+language-servers = ["vigil"]</pre>
+
+      <!-- ================================================================== -->
       <h2 id="first"><span data-lang="pt">Um primeiro programa</span><span data-lang="en">A first program</span></h2>
       <pre class="code" data-try># Prints a line to the trace pipe every time a file is opened.
 from std.bpf import KprobeContext, pid_tgid
@@ -97,8 +318,7 @@ def on_open(ctx: KprobeContext) -> i32:
           como <code>bpftool</code> ou bibliotecas como libbpf e aya carregam no kernel.</p>
         <p>No editor, o servidor de linguagem (<code>vigil lsp</code>) mostra os mesmos erros de
           <code>vigil check</code> enquanto você digita, além de completação e dos tipos inferidos.
-          O script de instalação configura VS Code, Neovim e Emacs; veja
-          <a href="index.html#start">Comece agora</a>.</p>
+          Veja <a href="#install">Instalação e editores</a>.</p>
       </div>
       <div data-lang="en">
         <p>A <strong>program</strong> is a top-level function with the decorator of its type
@@ -111,8 +331,7 @@ def on_open(ctx: KprobeContext) -> i32:
           <code>bpftool</code> or libraries such as libbpf and aya load into the kernel.</p>
         <p>In an editor, the language server (<code>vigil lsp</code>) shows the same errors as
           <code>vigil check</code> as you type, along with completion and the inferred types. The
-          install script sets up VS Code, Neovim and Emacs; see
-          <a href="index.html#start">Get started</a>.</p>
+          install script sets them up; see <a href="#install">Installing Vigil</a>.</p>
       </div>
 
       <!-- ================================================================== -->
