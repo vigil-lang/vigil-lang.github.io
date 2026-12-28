@@ -5,14 +5,30 @@
 #     curl -fsSL https://vigil-lang.github.io/install.sh | sh
 #
 # The standard library is built into the binary, so the install is one
-# file.  Settings, as environment variables:
+# file.  Then, for the editors it finds (VS Code, VSCodium and Cursor;
+# Neovim 0.11+; Emacs 29+), it installs the Vigil support, which runs the
+# language server of the compiler (`vigil lsp`).  It never edits the
+# configuration of an editor: the VS Code extension goes through `code
+# --install-extension`, the Neovim package into the `pack` directory of
+# Neovim's data, and `vigil-mode` through Emacs's package manager.  In a
+# terminal it asks first.
+#
+# Settings, as environment variables:
 #
 #     VIGIL_VERSION       a release tag (`v0.1.0`); the latest one by default
 #     VIGIL_INSTALL_DIR   where to put `vigil`; `~/.local/bin` by default
 #     VIGIL_DOWNLOAD_URL  where the archives are, instead of the releases
+#     VIGIL_EDITORS       `auto` (the default: the editors found), `none`, or
+#                         a list such as `vscode,nvim,emacs`
 #
-# clang 15 or newer is needed only to build eBPF objects through LLVM; the
-# certified backend (`vigil build --certified`) and `--emit ir` do without.
+# or as options, after `sh -s --`:
+#
+#     --editors=auto|none|LIST   as VIGIL_EDITORS
+#     --uninstall-editors        remove the editor support and exit
+#     --yes                      do not ask
+#
+# clang 15 or newer is needed only to build eBPF objects through LLVM;
+# `vigil check` and `--emit ir` do without.
 #
 # Everything is in functions, called on the last line: a download cut short
 # runs nothing.
@@ -81,7 +97,158 @@ sha256() {
     fi
 }
 
+# ---------------------------------------------------------------------------
+# editors
+
+# the major and minor version in the first line of `$1 --version`, as
+# `major minor`, or nothing
+version_of() {
+    "$1" --version 2>/dev/null | head -n 1 | grep -Eo '[0-9]+\.[0-9]+' | head -n 1 | tr '.' ' '
+}
+
+# is the version of `$1` at least `$2.$3`?
+at_least() {
+    set -- "$(version_of "$1")" "$2" "$3"
+    [ -n "$1" ] || return 1
+    major=${1% *}
+    minor=${1#* }
+    [ "$major" -gt "$2" ] || { [ "$major" -eq "$2" ] && [ "$minor" -ge "$3" ]; }
+}
+
+# the editors found, as `name:command` words, for the kinds in $1 (`auto`
+# or a list); the ones skipped are reported
+find_editors() {
+    wanted=$1
+    found=""
+    case ",$wanted," in
+        *,auto,* | *,vscode,* | *,code,*)
+            for cmd in code codium cursor; do
+                command -v "$cmd" >/dev/null 2>&1 && found="$found vscode:$cmd"
+            done ;;
+    esac
+    case ",$wanted," in
+        *,auto,* | *,nvim,* | *,neovim,*)
+            if command -v nvim >/dev/null 2>&1; then
+                if at_least nvim 0 11; then
+                    found="$found nvim:nvim"
+                else
+                    say "Neovim is older than 0.11: install the Vigil package by hand (see https://vigil-lang.github.io)"
+                fi
+            fi ;;
+    esac
+    case ",$wanted," in
+        *,auto,* | *,emacs,*)
+            if command -v emacs >/dev/null 2>&1; then
+                if at_least emacs 29 1; then
+                    found="$found emacs:emacs"
+                else
+                    say "Emacs is older than 29.1: install vigil-mode by hand (see https://vigil-lang.github.io)"
+                fi
+            fi ;;
+    esac
+    echo "$found"
+}
+
+# downloading `$2` (and its `.sha256`) from `$1` into `$3`, checked
+fetch_checked() {
+    download "$1/$2" "$3/$2" 2>/dev/null || return 1
+    download "$1/$2.sha256" "$3/$2.sha256" 2>/dev/null || return 1
+    [ "$(cut -d ' ' -f 1 <"$3/$2.sha256")" = "$(sha256 "$3/$2")" ]
+}
+
+nvim_pack_dir() {
+    data=$(nvim --headless -u NONE -c 'lua io.stdout:write(vim.fn.stdpath("data"))' -c 'qa!' 2>/dev/null)
+    [ -n "$data" ] && echo "$data/site/pack/vigil/start/vigil"
+}
+
+install_editor() {
+    kind=${1%%:*}
+    cmd=${1#*:}
+    case $kind in
+        vscode)
+            if [ -f "$tmp/vigil.vsix" ] && "$cmd" --install-extension "$tmp/vigil.vsix" --force >/dev/null 2>&1; then
+                say "installed the Vigil extension in $cmd"
+            elif "$cmd" --install-extension vigil-lang.vigil --force >/dev/null 2>&1; then
+                say "installed the Vigil extension in $cmd, from its marketplace"
+            else
+                say "could not install the Vigil extension in $cmd"
+                return 1
+            fi ;;
+        nvim)
+            [ -d "$tmp/editors/nvim" ] || { say "no Neovim package in this release"; return 1; }
+            dest=$(nvim_pack_dir) || { say "could not find the data directory of Neovim"; return 1; }
+            rm -rf "$dest"
+            mkdir -p "$dest"
+            cp -R "$tmp/editors/nvim/." "$dest/"
+            say "installed the Vigil package for Neovim in $dest" ;;
+        emacs)
+            [ -f "$tmp/editors/emacs/vigil-mode.el" ] || { say "no vigil-mode in this release"; return 1; }
+            if emacs --batch --eval "(progn (require 'package) (package-initialize) (package-install-file \"$tmp/editors/emacs/vigil-mode.el\"))" >/dev/null 2>&1; then
+                say "installed vigil-mode for Emacs; M-x eglot in a .vg buffer starts the language server"
+            else
+                say "could not install vigil-mode for Emacs"
+                return 1
+            fi ;;
+    esac
+}
+
+uninstall_editors() {
+    for cmd in code codium cursor; do
+        if command -v "$cmd" >/dev/null 2>&1 &&
+            "$cmd" --uninstall-extension vigil-lang.vigil >/dev/null 2>&1; then
+            say "removed the Vigil extension from $cmd"
+        fi
+    done
+    if command -v nvim >/dev/null 2>&1 && dest=$(nvim_pack_dir) && [ -d "$dest" ]; then
+        rm -rf "$dest"
+        say "removed the Vigil package for Neovim from $dest"
+    fi
+    if command -v emacs >/dev/null 2>&1 &&
+        emacs --batch --eval "(progn (require 'package) (package-initialize) (let ((d (cadr (assq 'vigil-mode package-alist)))) (if d (package-delete d) (kill-emacs 1))))" >/dev/null 2>&1; then
+        say "removed vigil-mode from Emacs"
+    fi
+}
+
+# installing the editor support for the editors of `$1` (`auto`, `none` or
+# a list), from the release at `$2`
+editors() {
+    [ "$1" = none ] && return 0
+    found=$(find_editors "$1")
+    if [ -z "$found" ]; then
+        [ "$1" = auto ] || say "none of the editors $1 found"
+        return 0
+    fi
+    names=$(for e in $found; do printf '%s, ' "${e#*:}"; done)
+    names=${names%, }
+    if [ "$yes" = 0 ] && [ -t 2 ] && { : </dev/tty; } 2>/dev/null; then
+        printf 'vigil-install: install the Vigil support for %s? [Y/n] ' "$names" >&2
+        read -r answer </dev/tty || answer=n
+        case $answer in
+            "" | y | Y | yes | s | S | sim) ;;
+            *) say "editors skipped; run again with --editors=... to install them"; return 0 ;;
+        esac
+    fi
+    mkdir -p "$tmp/editors"
+    fetch_checked "$2" vigil.vsix "$tmp" || rm -f "$tmp/vigil.vsix"
+    if fetch_checked "$2" vigil-editors.tar.gz "$tmp"; then
+        tar -xzf "$tmp/vigil-editors.tar.gz" -C "$tmp/editors"
+    fi
+    for e in $found; do
+        install_editor "$e" || true
+    done
+}
+
 main() {
+    editors_wanted=${VIGIL_EDITORS:-auto}
+    yes=0
+    for arg in "$@"; do
+        case $arg in
+            --editors=*) editors_wanted=${arg#--editors=} ;;
+            --uninstall-editors) uninstall_editors; exit 0 ;;
+            --yes | -y) yes=1 ;;
+            *) die "unknown option $arg (see the comments at the top of the script)" ;;
+        esac
+    done
     need uname
     need tar
     target=$(target)
@@ -126,6 +293,10 @@ main() {
     if ! command -v "${VIGIL_CLANG:-clang}" >/dev/null 2>&1; then
         say "clang not found: needed only for \`vigil build\` to objects through LLVM"
     fi
+    # the editor support runs `vigil lsp`, so it needs `vigil` on the PATH
+    # that the editors see
+    PATH="$dir:$PATH"
+    editors "$editors_wanted" "$base"
 }
 
 main "$@"

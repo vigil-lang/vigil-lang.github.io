@@ -95,6 +95,10 @@ def on_open(ctx: KprobeContext) -> i32:
         <p>Na linha de comando, <code>vigil check arquivo.vg</code> verifica o programa e
           <code>vigil build arquivo.vg</code> gera o objeto eBPF (com o clang), que ferramentas
           como <code>bpftool</code> ou bibliotecas como libbpf e aya carregam no kernel.</p>
+        <p>No editor, o servidor de linguagem (<code>vigil lsp</code>) mostra os mesmos erros de
+          <code>vigil check</code> enquanto você digita, além de completação e dos tipos inferidos.
+          O script de instalação configura VS Code, Neovim e Emacs; veja
+          <a href="index.html#start">Comece agora</a>.</p>
       </div>
       <div data-lang="en">
         <p>A <strong>program</strong> is a top-level function with the decorator of its type
@@ -105,6 +109,10 @@ def on_open(ctx: KprobeContext) -> i32:
         <p>On the command line, <code>vigil check file.vg</code> checks the program and
           <code>vigil build file.vg</code> makes the eBPF object (with clang), which tools such as
           <code>bpftool</code> or libraries such as libbpf and aya load into the kernel.</p>
+        <p>In an editor, the language server (<code>vigil lsp</code>) shows the same errors as
+          <code>vigil check</code> as you type, along with completion and the inferred types. The
+          install script sets up VS Code, Neovim and Emacs; see
+          <a href="index.html#start">Get started</a>.</p>
       </div>
 
       <!-- ================================================================== -->
@@ -1358,7 +1366,7 @@ def track_tx(ctx: TcContext) -> TcAction:
           escrita em Vigil.</li>
         <li>Compile o compilador (<code>cd compiler &amp;&amp; cargo build --release</code>) e use
           <code>vigil check</code>, <code>vigil build</code> e <code>vigil fmt</code> nos seus
-          arquivos. Tipos do kernel
+          arquivos, com <code>vigil lsp</code> no seu editor. Tipos do kernel
           (<code>from kernel import task_struct</code>) precisam do BTF do kernel, disponível na
           linha de comando mas não no navegador.</li>
       </ul>
@@ -1371,7 +1379,7 @@ def track_tx(ctx: TcContext) -> TcAction:
           <code>std.sketch</code> and <code>std.ml</code>. It is written in Vigil.</li>
         <li>Build the compiler (<code>cd compiler &amp;&amp; cargo build --release</code>) and use
           <code>vigil check</code>, <code>vigil build</code> and <code>vigil fmt</code> on your
-          files. Kernel types
+          files, with <code>vigil lsp</code> in your editor. Kernel types
           (<code>from kernel import task_struct</code>) need the kernel's BTF, available on the
           command line but not in the browser.</li>
       </ul>

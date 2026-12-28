@@ -29,6 +29,14 @@ function showOs(os) {
   for (const block of document.querySelectorAll("div[data-os]")) block.hidden = block.dataset.os !== os;
 }
 for (const tab of osTabs) tab.addEventListener("click", () => showOs(tab.dataset.os));
+
+// The editor tabs of "Set up your editor".
+const editorTabs = document.querySelectorAll(".editor-tabs [data-editor]");
+function showEditor(editor) {
+  for (const tab of editorTabs) tab.setAttribute("aria-selected", String(tab.dataset.editor === editor));
+  for (const block of document.querySelectorAll("div[data-editor]")) block.hidden = block.dataset.editor !== editor;
+}
+for (const tab of editorTabs) tab.addEventListener("click", () => showEditor(tab.dataset.editor));
 const platform = navigator.userAgentData?.platform ?? navigator.platform ?? "";
 showOs(/win/i.test(platform) ? "windows" : "unix");
 

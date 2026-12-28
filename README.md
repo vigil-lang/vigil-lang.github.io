@@ -40,3 +40,12 @@ compiler) into `../std`, builds `pkg/`, and publishes this directory.
 `https://vigil-lang.github.io/install.sh` and `.../install.ps1`; they
 download the binaries of the releases of `vigil-lang/vigil`. The home page
 shows the command of the visitor's system first.
+
+After the compiler, the scripts install the editor support of the same
+release (`vigil.vsix` and `vigil-editors.tar.gz`, from `editors/` of the
+compiler) for the editors they find: VS Code, VSCodium and Cursor; Neovim
+0.11+; Emacs 29+. In a terminal they ask first. `VIGIL_EDITORS` chooses:
+`auto` (the default), `none`, a list such as `vscode,nvim`, or, on Windows,
+`uninstall`; `install.sh` also takes `--editors=...`, `--yes` and
+`--uninstall-editors` (after `sh -s --`). They never edit an editor's
+configuration.

@@ -233,6 +233,63 @@ def firewall(ctx: XdpContext) -> XdpAction:
         </div>
         <div class="step">
           <div>
+            <h3><span data-lang="pt">Configure seu editor</span><span data-lang="en">Set up your editor</span></h3>
+            <p class="note" data-lang="pt">O compilador traz um servidor de linguagem, <code>vigil lsp</code>: erros
+              enquanto você digita, completação, tipos ao passar o mouse, ir para a definição, renomear e formatar.
+              O script de instalação encontra VS Code (e VSCodium e Cursor), Neovim 0.11+ e Emacs 29+ na sua
+              máquina e, depois de perguntar, instala o suporte para eles, sem editar a configuração de nenhum.
+              Para escolher: <code>VIGIL_EDITORS=none</code> (só o compilador) ou
+              <code>sh -s -- --editors=nvim</code>; <code>--uninstall-editors</code> desfaz.</p>
+            <p class="note" data-lang="en">The compiler comes with a language server, <code>vigil lsp</code>: errors
+              as you type, completion, types on hover, go to definition, renaming and formatting. The install
+              script finds VS Code (and VSCodium and Cursor), Neovim 0.11+ and Emacs 29+ on your machine and,
+              after asking, installs the support for them, without editing the configuration of any. To choose:
+              <code>VIGIL_EDITORS=none</code> (the compiler only) or <code>sh -s -- --editors=nvim</code>;
+              <code>--uninstall-editors</code> undoes it.</p>
+            <div class="os-tabs editor-tabs" role="tablist">
+              <button type="button" role="tab" data-editor="vscode" aria-selected="true">VS Code</button>
+              <button type="button" role="tab" data-editor="nvim" aria-selected="false">Neovim</button>
+              <button type="button" role="tab" data-editor="emacs" aria-selected="false">Emacs</button>
+            </div>
+            <div data-editor="vscode">
+              <pre class="code small">code --install-extension vigil-lang.vigil</pre>
+              <p class="note" data-lang="pt">A extensão também está no Open VSX (VSCodium, Cursor) e, como
+                <code>vigil.vsix</code>, em cada release do compilador. Ela usa o <code>vigil</code> do
+                <code>PATH</code>, ou o da configuração <code>vigil.server.path</code>.</p>
+              <p class="note" data-lang="en">The extension is also on Open VSX (VSCodium, Cursor) and, as
+                <code>vigil.vsix</code>, in each release of the compiler. It uses the <code>vigil</code> on the
+                <code>PATH</code>, or the one of the setting <code>vigil.server.path</code>.</p>
+            </div>
+            <div data-editor="nvim" hidden>
+              <pre class="code small">data=$(nvim --headless -u NONE -c 'lua io.stdout:write(vim.fn.stdpath("data"))' -c 'qa!')
+mkdir -p "$data/site/pack/vigil/start"
+tar -xzf vigil-editors.tar.gz nvim
+cp -R nvim "$data/site/pack/vigil/start/vigil"</pre>
+              <p class="note" data-lang="pt">Um pacote do Neovim, de <code>vigil-editors.tar.gz</code> na release do
+                compilador: detecta <code>.vg</code>, colore, indenta e liga o servidor
+                (<code>vim.lsp.enable("vigil")</code>) quando o <code>vigil</code> está instalado.</p>
+              <p class="note" data-lang="en">A Neovim package, from <code>vigil-editors.tar.gz</code> in the release
+                of the compiler: it detects <code>.vg</code>, highlights, indents and enables the server
+                (<code>vim.lsp.enable("vigil")</code>) when <code>vigil</code> is installed.</p>
+            </div>
+            <div data-editor="emacs" hidden>
+              <pre class="code small">tar -xzf vigil-editors.tar.gz emacs/vigil-mode.el
+emacs --batch --eval '(progn (package-initialize) (package-install-file "emacs/vigil-mode.el"))'</pre>
+              <p class="note" data-lang="pt">Depois, <code>M-x eglot</code> num arquivo <code>.vg</code> inicia o
+                servidor; para iniciá-lo sempre, <code>(add-hook 'vigil-mode-hook #'eglot-ensure)</code> no
+                <code>init.el</code>.</p>
+              <p class="note" data-lang="en">Then <code>M-x eglot</code> in a <code>.vg</code> file starts the
+                server; to start it always, <code>(add-hook 'vigil-mode-hook #'eglot-ensure)</code> in
+                <code>init.el</code>.</p>
+            </div>
+            <p class="note" data-lang="pt">Outros editores com suporte a LSP (Helix, Kate, Sublime Text) funcionam
+              apontando-os para <code>vigil lsp</code>.</p>
+            <p class="note" data-lang="en">Other editors with LSP support (Helix, Kate, Sublime Text) work when
+              pointed at <code>vigil lsp</code>.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div>
             <h3><span data-lang="pt">Verifique e compile um programa</span><span data-lang="en">Check and build a program</span></h3>
             <pre class="code small">vigil check examples/xdp_firewall.vg
 vigil build examples/xdp_firewall.vg -o firewall.o     # clang ≥ 15
